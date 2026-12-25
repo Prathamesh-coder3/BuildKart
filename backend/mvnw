@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Lightweight Maven bootstrapper for environments where Maven is not installed.
+set -eu
+MAVEN_VERSION=3.9.9
+BASE_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if command -v mvn >/dev/null 2>&1; then exec mvn -f "$BASE_DIR/pom.xml" "$@"; fi
+CACHE_DIR="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/apache-maven-$MAVEN_VERSION"
+MAVEN_BIN="$CACHE_DIR/apache-maven-$MAVEN_VERSION/bin/mvn"
+if [ ! -x "$MAVEN_BIN" ]; then
+  mkdir -p "$CACHE_DIR"
+  ARCHIVE="$CACHE_DIR/apache-maven-$MAVEN_VERSION-bin.zip"
+  URL="https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.zip"
+  if command -v curl >/dev/null 2>&1; then curl -fL "$URL" -o "$ARCHIVE"; elif command -v wget >/dev/null 2>&1; then wget -O "$ARCHIVE" "$URL"; else echo 'Install Maven or curl/wget to bootstrap Maven.' >&2; exit 1; fi
+  if command -v unzip >/dev/null 2>&1; then unzip -q -o "$ARCHIVE" -d "$CACHE_DIR"; else echo 'unzip is required to extract Maven.' >&2; exit 1; fi
+fi
+exec "$MAVEN_BIN" -f "$BASE_DIR/pom.xml" "$@"
